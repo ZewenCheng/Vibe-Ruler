@@ -1,0 +1,105 @@
+version: 1
+description: "Secret-free policy template for an AI coding Agent."
+description_zh: "面向 AI 编程 Agent 的无秘密策略模板。"
+
+project:
+  name: "your-agent-project"
+  mode: "development"
+  language_for_local_logs: "zh-CN"
+
+contracts:
+  required:
+    - "input"
+    - "validation"
+    - "evaluation"
+    - "output"
+    - "permission"
+  unknown_policy: "blocked"
+  source: "config/project-contracts.yaml"
+
+harness:
+  lifecycle:
+    - "INIT"
+    - "CONTEXT_VALIDATED"
+    - "CONTRACTS_READY"
+    - "PLAN_LOCKED"
+    - "TOOL_EXECUTED"
+    - "EVIDENCE_CAPTURED"
+    - "OUTPUT_VALIDATED"
+    - "HUMAN_GATE"
+    - "DONE"
+  failure_states:
+    - "FAILED"
+    - "BLOCKED"
+  state_owner: "harness"
+  require_evidence_before_claim: true
+  require_schema_validation: true
+  atomic_writes: true
+  idempotency_key: true
+  max_attempts:
+    context: 1
+    planning: 1
+    tool: 2
+    validation: 1
+    output: 1
+  stop_conditions:
+    - "required_contract_missing"
+    - "permission_denied"
+    - "evidence_missing"
+    - "schema_invalid_without_repair"
+    - "retry_budget_exhausted"
+    - "resource_or_time_budget_exhausted"
+
+permissions:
+  local_read: true
+  local_write: true
+  arbitrary_shell: false
+  arbitrary_filesystem: false
+  arbitrary_network: false
+  credential_passthrough: false
+  external_write: false
+  human_approval_required:
+    - "publish"
+    - "push"
+    - "submit"
+    - "delete"
+    - "send_message"
+
+tools:
+  allowlist: []
+  input_schema_required: true
+  output_is_untrusted: true
+  default_timeout_seconds: 60
+  network_domains: []
+
+evidence:
+  required_fields:
+    - "run_id"
+    - "task_id"
+    - "input_digest"
+    - "action_trace"
+    - "validation"
+    - "decision"
+  record_negative_evidence: true
+  record_stop_reason: true
+  record_reopen_condition: true
+
+memory:
+  project_layer: ".cairn"
+  external_layer: "obsidian"
+  external_write_mode: "explicit_only"
+  allow_full_mirror: false
+  allow_secrets: false
+  allow_large_binary: false
+
+security:
+  secret_patterns:
+    - '(api[_-]?key|access[_-]?token|password|secret)[[:space:]]*[:=]'
+    - '(private[_-]?key|client[_-]?secret)[[:space:]]*[:=]'
+    - '(^|[^a-z])(cookie|authorization)[[:space:]]*[:=]'
+  ignored_local_paths:
+    - ".env"
+    - ".env.*"
+    - "secrets/"
+    - "config/*local.*"
+    - "config/*secret.*"

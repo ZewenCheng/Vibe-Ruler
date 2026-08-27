@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "description": "Public, secret-free local Obsidian profile template for project knowledge capture.",
+  "description_zh": "用于项目知识沉淀的公开、无秘密本地 Obsidian profile 模板。",
+  "activeProfile": "default",
+  "profiles": {
+    "default": {
+      "vaultPath": "PATH/TO/YOUR/OBSIDIAN/VAULT",
+      "inboxPath": "00_Inbox_收集箱",
+      "indexPath": "01_Dashboard_知识库导航.md",
+      "writeMode": "explicit_only",
+      "sourceRoots": [],
+      "contentPaths": {
+        "project": "02_Projects_项目资料",
+        "technical": "03_Technical_技术资料",
+        "learning": "04_Learning_学习资料",
+        "business": "05_Business_业务知识",
+        "troubleshooting": "06_Troubleshooting_故障案例",
+        "decisions": "07_Decisions_决策方案",
+        "ai_workflows": "08_AI_Workflows_AI与工作流"
+      },
+      "rulesMirrorPath": null
+    }
+  }
+}

@@ -1,0 +1,76 @@
+version: 1
+description: "Project contract template. Unknown contracts must fail closed."
+description_zh: "项目契约模板。未知契约必须 fail-closed。"
+
+status: "unknown"
+unknown_policy: "blocked"
+
+contracts:
+  input:
+    status: "unknown"
+    owner: "project"
+    source: ""
+    schema: ""
+    accepted_formats: []
+    size_limit: ""
+    missing_value_semantics: ""
+    redaction_rules: ""
+    snapshot_method: ""
+    required_fields: []
+
+  validation:
+    status: "unknown"
+    owner: "project"
+    commands: []
+    preconditions: []
+    intermediate_checks: []
+    error_taxonomy: []
+    smoke_run: ""
+    required_fields: []
+
+  evaluation:
+    status: "unknown"
+    owner: "project"
+    evaluator: ""
+    evaluator_version: ""
+    dataset_or_fixture: ""
+    split: ""
+    seed: ""
+    metrics: []
+    pass_threshold: ""
+    subgroup_metrics: []
+    repeat_policy: ""
+    comparability_rule: ""
+    required_fields: []
+
+  output:
+    status: "unknown"
+    owner: "project"
+    schema: ""
+    destination: ""
+    naming_rule: ""
+    overwrite_policy: ""
+    atomic_write: true
+    partial_output_policy: ""
+    publish_format: ""
+    required_fields: []
+
+  permission:
+    status: "unknown"
+    owner: "project"
+    allowed_tools: []
+    local_read: true
+    local_write: true
+    arbitrary_shell: false
+    arbitrary_filesystem: false
+    arbitrary_network: false
+    credential_sources: []
+    external_actions: []
+    human_approval_actions:
+      - "publish"
+      - "push"
+      - "submit"
+      - "delete"
+      - "send_message"
+    audit_location: ""
+    required_fields: []

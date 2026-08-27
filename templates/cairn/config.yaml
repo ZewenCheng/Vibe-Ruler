@@ -1,0 +1,29 @@
+version: 1
+project:
+  name: "<PROJECT_NAME>"
+  objective: "<ONE_SENTENCE_OBJECTIVE>"
+  mode: "development"
+
+truth_priority:
+  - "current_code_tests_config_results"
+  - "current_topic_notes"
+  - "experiment_cards_and_reports"
+  - "roadmap"
+  - "log"
+  - "external_material"
+
+paths:
+  log: "LOG.md"
+  roadmap: "ROADMAP.md"
+  topics: "topics/"
+  cited: "Cited.md"
+  experiments: "experiments/"
+  evidence: "evidence/"
+
+policy:
+  append_only_log: true
+  preserve_negative_evidence: true
+  no_secrets: true
+  no_large_binary: true
+  no_full_raw_logs: true
+  external_write_mode: "explicit_only"

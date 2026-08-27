@@ -1,0 +1,104 @@
+version: 1
+description: "Control-plane patch definition for an existing Agent Harness."
+description_zh: "用于现有 Agent Harness 的控制平面补丁定义。"
+
+patch:
+  id: "vibe-ruler-harness-patch"
+  status: "template"
+  intent: "Add deterministic control, evidence gates, bounded tools, replay, and safe writes."
+  applies_to:
+    - "agent_loop"
+    - "tool_runner"
+    - "memory_writer"
+    - "artifact_writer"
+    - "evaluation_runner"
+
+  controls:
+    state_machine:
+      enabled: true
+      owner: "harness"
+      unknown_transition: "blocked"
+      model_can_request_action: true
+      model_can_change_state: false
+    contract_gate:
+      enabled: true
+      required_contracts:
+        - "input"
+        - "validation"
+        - "evaluation"
+        - "output"
+        - "permission"
+      unknown_status: "blocked"
+    evidence_gate:
+      enabled: true
+      required_before_claim:
+        - "input_snapshot_or_digest"
+        - "action_trace"
+        - "validation_result"
+      negative_evidence_required_on_failure: true
+    tool_boundary:
+      enabled: true
+      allowlist_only: true
+      input_schema_required: true
+      output_is_untrusted: true
+      timeout_required: true
+      audit_required: true
+    retry_boundary:
+      enabled: true
+      require_attempt_budget: true
+      require_idempotency_key: true
+      require_checkpoint_for_writes: true
+      retry_cannot_change_permission: true
+    output_gate:
+      enabled: true
+      schema_validation_required: true
+      business_validation_required: true
+      atomic_write_required: true
+    external_write_gate:
+      enabled: true
+      actions:
+        - "publish"
+        - "push"
+        - "submit"
+        - "delete"
+        - "send_message"
+      approval_state: "HUMAN_GATE"
+    replay:
+      enabled: true
+      fixed_run_id: true
+      fixed_input_snapshot: true
+      fixed_random_seed: true
+      fixed_time_source: true
+      tool_response_cassette: true
+      evaluator_versioned: true
+    context_guard:
+      enabled: true
+      preflight_required: true
+      current_truth_search_required: true
+      stale_context_is_not_authority: true
+    secret_guard:
+      enabled: true
+      redact_before_logging: true
+      scan_before_publish: true
+      reject_on_suspected_secret: true
+
+acceptance:
+  required_artifacts:
+    - "state_transition_trace"
+    - "contract_validation_result"
+    - "evidence_bundle_or_equivalent"
+    - "output_schema_result"
+    - "failure_and_replay_result"
+  regression_suites:
+    - "happy_path"
+    - "missing_contract"
+    - "invalid_input"
+    - "tool_timeout"
+    - "untrusted_tool_output"
+    - "schema_failure"
+    - "retry_idempotency"
+    - "permission_denial"
+    - "human_gate"
+    - "checkpoint_recovery"
+    - "replay"
+    - "secret_scan"

@@ -1,0 +1,66 @@
+# Secrets and local credentials
+.env
+.env.*
+!.env.example
+secrets/
+*.key
+*.pem
+*.p12
+*.pfx
+*credentials*
+*token*
+*cookie*
+config/*local.*
+config/*secret.*
+config/knowledge-capture.local.json
+config/*.yaml
+config/*.yml
+config/*.json
+!config/*.example.yaml
+!config/*.example.yml
+!config/*.example.json
+!config/README.md
+
+# Local knowledge-base internals
+.obsidian/
+.knowledge-capture/
+.cairn/
+*.vault
+
+# Data, models, caches, and generated runs
+data/
+datasets/
+models/
+weights/
+checkpoints/
+cache/
+caches/
+runs/
+artifacts/
+tmp/
+temp/
+*.pt
+*.pth
+*.onnx
+*.ckpt
+*.safetensors
+*.bin
+*.npy
+*.npz
+*.parquet
+*.sqlite
+*.db
+
+# Generated reports and delivery bundles
+reports/generated/
+delivery/staging/
+delivery/*.tar.gz
+*.log
+
+# Editor and operating-system files
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
