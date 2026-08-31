@@ -177,6 +177,8 @@ rg -n --hidden "(api[_-]?key|access[_-]?token|password|secret|cookie|private[_-]
   -g "!*.md" -g "!.git/**" -g "!config/*.example.*"
 ~~~
 
+> **Git 身份核验 tip**：秘密扫描不会发现提交归属错误。创建提交前，用 `git config --show-origin --get-regexp '^user\.(name|email)$'` 检查当前仓库实际生效的配置；创建后、推送前，用 `git show -s --format='%an <%ae> | %aI' HEAD` 核对提交对象。空值、`example.com`、`.local` 或其他占位身份应阻断推送。优先使用代码托管平台提供的隐私 `noreply` 地址，或已与目标账号关联的邮箱；公共模板和日志只记录检查是否通过，不复制命令的真实输出。贡献日历还可能按 UTC 归属日期，详见 [GitHub 的贡献缺失排查](https://docs.github.com/en/account-and-profile/how-tos/contribution-settings/troubleshooting-missing-contributions)。
+
 然后运行项目自己的单元测试、schema 测试、最小 smoke run、虚假完成/范围扩张/审查循环/重复子任务/预算耗尽测试、回放测试和权限拒绝测试。只有固定 evaluator、评测完整性和可比证据都存在时，才把结果写成“已验证提升”。
 
 ## 配置与扩展原则

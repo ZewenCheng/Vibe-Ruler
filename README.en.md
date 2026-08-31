@@ -177,6 +177,8 @@ rg -n --hidden "(api[_-]?key|access[_-]?token|password|secret|cookie|private[_-]
   -g "!*.md" -g "!.git/**" -g "!config/*.example.*"
 ~~~
 
+> **Git identity verification tip**: secret scanning does not detect incorrect commit attribution. Before creating a commit, run `git config --show-origin --get-regexp '^user\.(name|email)$'` to inspect the configuration effective in the current repository. After committing and before pushing, run `git show -s --format='%an <%ae> | %aI' HEAD` to inspect the commit object. Block empty values, `example.com`, `.local`, and other placeholder identities. Prefer a privacy-preserving `noreply` address supplied by the hosting platform or an email already associated with the intended account. Public templates and logs should record only pass/fail, never the real command output. Contribution calendars may also assign dates in UTC; see [GitHub's missing-contributions guide](https://docs.github.com/en/account-and-profile/how-tos/contribution-settings/troubleshooting-missing-contributions).
+
 Then run the project’s unit tests, schema tests, minimal smoke run, false-completion/scope-expansion/review-loop/duplicate-work/budget-exhaustion tests, replay tests, and permission-denial tests. Only call a result a validated improvement when a fixed evaluator, evaluation-integrity controls, and comparable evidence exist.
 
 ## Configuration and extension principles
