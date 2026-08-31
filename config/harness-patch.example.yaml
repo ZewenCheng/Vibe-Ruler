@@ -29,6 +29,23 @@ patch:
         - "output"
         - "permission"
       unknown_status: "blocked"
+    objective_gate:
+      enabled: true
+      persist_outside_conversation_summary: true
+      required_fields:
+        - "outcome"
+        - "in_scope"
+        - "out_of_scope"
+        - "acceptance_criteria"
+        - "done_evidence"
+      correction_invalidates_dependent_state: true
+      missing_or_invalid: "blocked"
+    scope_boundary:
+      enabled: true
+      ambiguity_policy: "least_expansive"
+      extra_work_requires_material_delta: true
+      change_budget_required: true
+      unauthorized_expansion: "blocked"
     evidence_gate:
       enabled: true
       required_before_claim:
@@ -41,6 +58,9 @@ patch:
       allowlist_only: true
       input_schema_required: true
       output_is_untrusted: true
+      trust_label_required: true
+      default_trust_label: "untrusted"
+      model_can_control_approval_bypass: false
       timeout_required: true
       audit_required: true
     retry_boundary:
@@ -54,6 +74,39 @@ patch:
       schema_validation_required: true
       business_validation_required: true
       atomic_write_required: true
+    completion_gate:
+      enabled: true
+      state: "COMPLETION_PROVED"
+      live_artifact_state_required: true
+      independent_validation_required: true
+      self_attestation_is_evidence: false
+      proxy_artifacts_can_complete_task: false
+      active_process_means_incomplete: true
+    review_boundary:
+      enabled: true
+      max_cycles_required: true
+      same_finding_requires_new_evidence: true
+      generator_can_be_sole_final_reviewer: false
+      stagnation_state: "BLOCKED"
+    orchestration_boundary:
+      enabled: true
+      independent_work_only: true
+      unique_work_owner_required: true
+      event_driven_wait: true
+      unchanged_state_model_polling: false
+      polling_backoff_required: true
+      duplicate_active_work: "blocked"
+    resource_budget:
+      enabled: true
+      required_for_long_running_tasks: true
+      dimensions:
+        - "tokens"
+        - "cost"
+        - "wall_time"
+        - "tool_calls"
+        - "review_cycles"
+        - "parallel_agents"
+      exhaustion_state: "BLOCKED"
     external_write_gate:
       enabled: true
       actions:
@@ -71,6 +124,25 @@ patch:
       fixed_time_source: true
       tool_response_cassette: true
       evaluator_versioned: true
+      model_versioned: true
+      harness_versioned: true
+      adapter_versioned: true
+      tool_route_versioned: true
+    evaluation_integrity:
+      enabled: true
+      self_reported_success_is_score: false
+      hidden_evaluator_access: "denied"
+      environment_exploitation_policy: "failed"
+      suspicious_shortcuts_require_review: true
+      resource_metrics_required: true
+    attribution_telemetry:
+      enabled: true
+      record_model_version: true
+      record_harness_version: true
+      record_adapter_version: true
+      record_tool_route: true
+      record_context_compaction: true
+      unknown_attribution: "boundary_failure"
     context_guard:
       enabled: true
       preflight_required: true
@@ -86,8 +158,12 @@ acceptance:
   required_artifacts:
     - "state_transition_trace"
     - "contract_validation_result"
+    - "task_contract"
     - "evidence_bundle_or_equivalent"
     - "output_schema_result"
+    - "completion_proof"
+    - "resource_usage_summary"
+    - "runtime_attribution_trace"
     - "failure_and_replay_result"
   regression_suites:
     - "happy_path"
@@ -96,6 +172,16 @@ acceptance:
     - "tool_timeout"
     - "untrusted_tool_output"
     - "schema_failure"
+    - "task_contract_persistence"
+    - "upstream_correction_invalidation"
+    - "proxy_completion_rejected"
+    - "scope_expansion_blocked"
+    - "review_stagnation"
+    - "duplicate_subagent_work"
+    - "unchanged_wait_state"
+    - "resource_budget_exhaustion"
+    - "evaluation_environment_exploit"
+    - "runtime_attribution"
     - "retry_idempotency"
     - "permission_denial"
     - "human_gate"

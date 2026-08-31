@@ -9,6 +9,7 @@ A reusable engineering methodology and Harness policy patch for AI coding agents
 Vibe-Ruler is not a new model, a prompt collection, or a complete Harness runtime. It is a set of rules, contracts, configuration examples, and templates that can be layered onto an existing Agent project to close common engineering gaps:
 
 - The Agent may propose a plan, but it must not own the state machine, permissions, retry budget, or completion criteria.
+- The Harness persists each run's outcome, scope, acceptance gates, completion evidence, and resource budget as a task contract outside model memory.
 - Tool output is untrusted data and must be validated before it becomes part of a conclusion.
 - Unknown contracts fail closed instead of being guessed by the model.
 - Every important claim should point to an input, tool call, artifact, or evaluation result.
@@ -23,8 +24,8 @@ The methodology comes from recurring failures in real Agent/Harness projects: im
 
 | Layer | Owns | Must not own |
 | --- | --- | --- |
-| Agent | Understand the goal, propose a plan, explain verified facts | Changing permissions, bypassing contracts, claiming unverified completion |
-| Harness | State, tool scheduling, retries, timeouts, permissions, stop conditions | Treating free text as facts or looping without bounds |
+| Agent | Understand the goal, propose a plan, explain verified facts | Expanding scope or permission, bypassing contracts, proving its own completion |
+| Harness | Task contract, state, tool scheduling, budgets, retries, waits, permissions, stop conditions | Treating free text as fact, duplicating healthy work, or looping without bounds |
 | Evidence | Input snapshots, tool results, artifact summaries, evaluation, errors, timeline | Inventing evidence for the model |
 | Project memory | Current truth, decisions, failure boundaries, next steps | Secrets, caches, large binaries, or full raw logs |
 
@@ -34,10 +35,12 @@ The methodology comes from recurring failures in real Agent/Harness projects: im
 INIT
   -> CONTEXT_VALIDATED
   -> CONTRACTS_READY
+  -> GOAL_LOCKED
   -> PLAN_LOCKED
   -> TOOL_EXECUTED
   -> EVIDENCE_CAPTURED
   -> OUTPUT_VALIDATED
+  -> COMPLETION_PROVED
   -> HUMAN_GATE (external writes or high-risk actions only)
   -> DONE
 
@@ -51,13 +54,19 @@ The Harness owns state. The model can request an action, but it cannot silently 
 
 | Common gap | Vibe-Ruler patch | Minimum regression evidence |
 | --- | --- | --- |
-| Model loops or declares success too early | Explicit state machine, stop conditions, completion gate | Failed paths stop making tool calls |
+| Goal drift, proxy completion, or premature success | Task contract, `GOAL_LOCKED`, independent `COMPLETION_PROVED` | Partial progress, reports, or active processes cannot trigger DONE |
+| Overengineering or scope expansion | In/out scope, material-delta gate, diff and resource budgets | Low-value edge cases cannot expand the change |
+| Self-review repeatedly reverses its own change | Review-cycle cap, new evidence to reopen, independent final verification | Review loops without an evidence delta stop |
+| Multi-agent duplication or token-heavy waiting | Unique owner, event-driven waits, no model turn on unchanged state | Healthy child work is not duplicated; unchanged state creates no model turn |
+| Model, application, router, and tool failures are conflated | Versioned attribution trace | Insufficient attribution becomes a boundary failure |
 | Schema drift or missing fields | Five contracts, schema validation, fail-closed behavior | Missing fields become blocked |
 | Retries create duplicate writes | Run ID, idempotency key, checkpoint, atomic write | Replaying a run does not duplicate artifacts |
 | Tool output contaminates context | Mark output as untrusted data and validate separately | Injection text cannot change rules or permissions |
 | Stale context and lost experience | Preflight truth search and cairn knowledge records | A new task can locate current rules and open questions |
 | Failures collapse into “it failed” | Append-only ledger, negative evidence, stop scope, reopen condition | The stop reason and restart condition are explainable |
 | Evaluation is not comparable | Fixed evaluator, seeds, splits, and replay traces | The same input reconstructs the same judging context |
+| The Agent exploits hidden tests or the evaluation environment | Evaluator isolation and fail-on-exploit policy | A high-scoring cheating trajectory is rejected |
+| Output exceeds human oversight capacity | Reviewer-capacity, diff-size, and parallelism budgets | Work shrinks or stops when it cannot be reviewed |
 | Secrets or private assets enter an open repository | Secret guard, gitignore, release scan | Keys, cookies, weights, and data stay out of Git |
 | Unauthorized network or publishing | Permission contract plus human gate | The action is rejected and audited without approval |
 
@@ -80,6 +89,8 @@ templates/
 docs/
   methodology.md                  Chinese methodology and experience mapping
   methodology.en.md               English methodology
+  agent-failure-patterns-2026-08.md     Chinese August 2026 failure-pattern mapping
+  agent-failure-patterns-2026-08.en.md  English failure-pattern mapping
 .gitignore                        Open-source boundary and local-secret protection
 ~~~
 
@@ -117,7 +128,7 @@ Copy-Item config\project-contracts.example.yaml C:\path\to\project\config\projec
 
 ### 2. Complete contracts before execution
 
-Edit config/project-contracts.yaml and define the input, validation, evaluation, output, and permission contracts. Any status: unknown should remain blocked; do not fill it with guesses just to make the flow run.
+Edit config/project-contracts.yaml and define the input, validation, evaluation, output, and permission contracts, including each task's outcome, scope, acceptance gates, completion evidence, and budgets. Any status: unknown should remain blocked; do not fill it with guesses just to make the flow run.
 
 At minimum, specify:
 
@@ -126,6 +137,8 @@ At minimum, specify:
 - output schema, destination, atomic-write behavior, and overwrite policy;
 - allowed tools and actions that require human approval;
 - evidence retained on failure, retry conditions, and reopen conditions.
+- how live artifact state and an independent verifier produce completion proof;
+- token, cost, wall-time, tool-call, review-cycle, parallelism, and human-oversight limits.
 
 ### 3. Initialize the project knowledge layer
 
@@ -136,13 +149,15 @@ Copy templates/cairn/ to the target project’s .cairn/ directory or its establi
 Implement or map these control points:
 
 1. Entry preflight reads rules, contracts, and current project knowledge.
-2. Explicit state transitions prevent recursive model-owned control flow.
-3. Tools have an allowlist, input schema, timeout, and retry budget.
-4. Each important action records a run ID, input summary, output summary, and evidence pointer.
-5. Output is schema-validated before an atomic write.
-6. External writes pause at HUMAN_GATE.
-7. Failures go to an append-only ledger with negative evidence.
-8. Replay and fault-injection tests prove that the system fails closed.
+2. The task contract is fixed, and upstream corrections invalidate dependent state.
+3. Explicit transitions separate OUTPUT_VALIDATED from COMPLETION_PROVED.
+4. Tools have an allowlist, trust label, input schema, timeout, and retry budget.
+5. Reviews are bounded, waits are event-driven, work has a unique owner, and resources have budgets.
+6. Each important action records a run ID, input/output summaries, runtime attribution, and evidence pointers.
+7. Output is schema-validated, atomically written, and independently completion-checked.
+8. External writes pause at HUMAN_GATE.
+9. Failures go to an append-only ledger with negative evidence.
+10. Scope, loop, budget, evaluation-integrity, replay, and fault-injection tests prove fail-closed behavior.
 
 ### 5. Optionally connect Obsidian
 
@@ -159,7 +174,7 @@ rg -n --hidden "(api[_-]?key|access[_-]?token|password|secret|cookie|private[_-]
   -g "!*.md" -g "!.git/**" -g "!config/*.example.*"
 ~~~
 
-Then run the project’s unit tests, schema tests, minimal smoke run, replay tests, and permission-denial tests. Only call a result a validated improvement when a fixed evaluator and comparable evidence exist.
+Then run the project’s unit tests, schema tests, minimal smoke run, false-completion/scope-expansion/review-loop/duplicate-work/budget-exhaustion tests, replay tests, and permission-denial tests. Only call a result a validated improvement when a fixed evaluator, evaluation-integrity controls, and comparable evidence exist.
 
 ## Configuration and extension principles
 
@@ -167,6 +182,8 @@ Then run the project’s unit tests, schema tests, minimal smoke run, replay tes
 - arbitrary_shell, arbitrary_filesystem, and arbitrary_network are disabled by default.
 - Every allowed tool needs a stable name, input schema, output boundary, timeout, and audit fields.
 - Retries are bounded per stage; retrying is not a substitute for defining a missing contract.
+- Self-review, multi-agent parallelism, wait polling, and long runs require explicit budgets; unchanged state must not invoke the model again.
+- Completion requires live-state and independent verification. Model self-report, plans, reports, and test counts are not completion proof.
 - A production Agent must not depend on research-stage Codex/GPT tools; model adapters must be explicitly configured by the project.
 - Subagents return findings, evidence, impact, recommendation, and confirmation status. The root Agent verifies before writing knowledge.
 

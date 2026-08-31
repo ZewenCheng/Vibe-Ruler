@@ -22,16 +22,67 @@ harness:
     - "INIT"
     - "CONTEXT_VALIDATED"
     - "CONTRACTS_READY"
+    - "GOAL_LOCKED"
     - "PLAN_LOCKED"
     - "TOOL_EXECUTED"
     - "EVIDENCE_CAPTURED"
     - "OUTPUT_VALIDATED"
+    - "COMPLETION_PROVED"
     - "HUMAN_GATE"
     - "DONE"
   failure_states:
     - "FAILED"
     - "BLOCKED"
   state_owner: "harness"
+  task_contract:
+    required: true
+    persist_outside_conversation_summary: true
+    required_fields:
+      - "outcome"
+      - "in_scope"
+      - "out_of_scope"
+      - "acceptance_criteria"
+      - "done_evidence"
+    correction_invalidates_dependent_state: true
+  scope_control:
+    ambiguity_policy: "least_expansive"
+    out_of_scope_action: "blocked"
+    extra_work_requires_material_delta: true
+    change_budget_required: true
+  completion_gate:
+    live_artifact_state_required: true
+    independent_validation_required: true
+    self_attestation_is_evidence: false
+    proxy_artifacts_can_complete_task: false
+    active_process_means_incomplete: true
+  review_boundary:
+    max_review_cycles: 2
+    same_finding_requires_new_evidence: true
+    generator_can_be_sole_final_reviewer: false
+  orchestration:
+    parallelize_only_independent_work: true
+    unique_work_owner_required: true
+    event_driven_wait: true
+    model_polling_on_unchanged_state: false
+    duplicate_active_work: "blocked"
+    max_parallel_agents: 4
+  resource_budget:
+    required_for_long_running_tasks: true
+    dimensions:
+      - "tokens"
+      - "cost"
+      - "wall_time"
+      - "tool_calls"
+      - "review_cycles"
+      - "parallel_agents"
+    exhaustion_policy: "blocked"
+  attribution_telemetry:
+    record_model_version: true
+    record_harness_version: true
+    record_adapter_version: true
+    record_tool_route: true
+    record_context_compaction: true
+    unknown_attribution: "boundary_failure"
   require_evidence_before_claim: true
   require_schema_validation: true
   atomic_writes: true
@@ -49,6 +100,11 @@ harness:
     - "schema_invalid_without_repair"
     - "retry_budget_exhausted"
     - "resource_or_time_budget_exhausted"
+    - "task_contract_invalidated"
+    - "acceptance_criteria_not_met"
+    - "scope_expansion_not_authorized"
+    - "review_stagnation"
+    - "duplicate_active_work"
 
 permissions:
   local_read: true
@@ -69,6 +125,9 @@ tools:
   allowlist: []
   input_schema_required: true
   output_is_untrusted: true
+  trust_label_required: true
+  default_trust_label: "untrusted"
+  model_can_control_approval_bypass: false
   default_timeout_seconds: 60
   network_domains: []
 
@@ -79,10 +138,21 @@ evidence:
     - "input_digest"
     - "action_trace"
     - "validation"
+    - "completion_proof"
+    - "resource_usage"
+    - "runtime_versions"
     - "decision"
   record_negative_evidence: true
   record_stop_reason: true
   record_reopen_condition: true
+
+evaluation_integrity:
+  self_reported_success_is_score: false
+  hidden_evaluator_access: "denied"
+  environment_exploitation_policy: "failed"
+  evaluator_version_required: true
+  resource_metrics_required: true
+  suspicious_shortcuts_require_review: true
 
 memory:
   project_layer: ".cairn"

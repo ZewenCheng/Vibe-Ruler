@@ -9,6 +9,12 @@ contracts:
   input:
     status: "unknown"
     owner: "project"
+    outcome: ""
+    in_scope: []
+    out_of_scope: []
+    acceptance_criteria: []
+    done_evidence: []
+    correction_policy: "invalidate_dependent_state"
     source: ""
     schema: ""
     accepted_formats: []
@@ -24,6 +30,13 @@ contracts:
     commands: []
     preconditions: []
     intermediate_checks: []
+    live_state_sources: []
+    completion_probe: ""
+    independent_verifier: ""
+    proxy_artifacts_can_complete_task: false
+    active_process_means_incomplete: true
+    max_review_cycles: 2
+    same_finding_requires_new_evidence: true
     error_taxonomy: []
     smoke_run: ""
     required_fields: []
@@ -39,6 +52,16 @@ contracts:
     metrics: []
     pass_threshold: ""
     subgroup_metrics: []
+    resource_metrics:
+      - "tokens"
+      - "cost"
+      - "wall_time"
+      - "tool_calls"
+      - "review_cycles"
+    self_reported_success_is_score: false
+    hidden_evaluator_access: "denied"
+    environment_exploitation_policy: "failed"
+    suspicious_shortcut_policy: "review"
     repeat_policy: ""
     comparability_rule: ""
     required_fields: []
@@ -51,6 +74,9 @@ contracts:
     naming_rule: ""
     overwrite_policy: ""
     atomic_write: true
+    completion_evidence_schema: ""
+    partial_output_is_complete: false
+    supporting_artifacts_are_deliverable: false
     partial_output_policy: ""
     publish_format: ""
     required_fields: []
@@ -64,6 +90,12 @@ contracts:
     arbitrary_shell: false
     arbitrary_filesystem: false
     arbitrary_network: false
+    least_privilege: true
+    scope_expansion_policy: "blocked"
+    extra_work_requires_material_delta: true
+    trust_labels_required: true
+    default_external_content_trust: "untrusted"
+    model_can_control_approval_bypass: false
     credential_sources: []
     external_actions: []
     human_approval_actions:
@@ -73,4 +105,12 @@ contracts:
       - "delete"
       - "send_message"
     audit_location: ""
+    budgets:
+      tokens: ""
+      cost: ""
+      wall_time: ""
+      tool_calls: ""
+      review_cycles: 2
+      parallel_agents: 4
+    budget_exhaustion_policy: "blocked"
     required_fields: []

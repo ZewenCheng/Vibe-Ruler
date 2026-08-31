@@ -9,6 +9,7 @@ English version: [README.en.md](README.en.md)
 Vibe-Ruler 不是新的模型、提示词集合或完整 Harness runtime。它是一套可以叠加到现有 Agent 工程上的规则、契约、配置和模板，用来补足常见 Harness 的工程空白：
 
 - Agent 可以提出计划，但不能自行决定状态机、权限、重试上限或完成条件。
+- 每次任务的 outcome、范围、验收门、完成证据和资源预算由 Harness 保存为独立 task contract，不依赖模型记忆。
 - 工具输出一律视为不可信证据，必须经过校验后才能进入结论。
 - 契约未知时默认阻断，而不是让模型猜测并继续执行。
 - 每个重要结论都要能指向输入、工具调用、产物或评测结果。
@@ -23,8 +24,8 @@ Vibe-Ruler 不是新的模型、提示词集合或完整 Harness runtime。它�
 
 | 层 | 负责什么 | 不应负责什么 |
 | --- | --- | --- |
-| Agent | 理解目标、提出计划、解释已验证事实 | 自行改变权限、绕过契约、声称未验证的完成 |
-| Harness | 状态机、工具调度、重试、超时、权限、停止条件 | 把自由文本当作事实或无限循环 |
+| Agent | 理解目标、提出计划、解释已验证事实 | 自行扩大范围或权限、绕过契约、证明自己的完成 |
+| Harness | task contract、状态机、工具调度、预算、重试、等待、权限、停止条件 | 把自由文本当作事实、重复健康子任务或无限循环 |
 | Evidence | 输入快照、工具结果、产物摘要、评测、错误与时间线 | 替模型补写不存在的证据 |
 | Project memory | 当前真相、决策、失败边界、后续路线 | 复制秘密、缓存、大型二进制或完整日志 |
 
@@ -34,10 +35,12 @@ Vibe-Ruler 不是新的模型、提示词集合或完整 Harness runtime。它�
 INIT
   -> CONTEXT_VALIDATED
   -> CONTRACTS_READY
+  -> GOAL_LOCKED
   -> PLAN_LOCKED
   -> TOOL_EXECUTED
   -> EVIDENCE_CAPTURED
   -> OUTPUT_VALIDATED
+  -> COMPLETION_PROVED
   -> HUMAN_GATE (仅外部写入或高风险动作)
   -> DONE
 
@@ -51,13 +54,19 @@ INIT
 
 | 常见短板 | Vibe-Ruler 补丁 | 最小回归证据 |
 | --- | --- | --- |
-| 模型循环或过早宣称完成 | 显式状态机、停止条件、完成门 | 失败路径不会继续调用工具 |
+| 目标漂移、代理指标替代交付或过早完成 | task contract、`GOAL_LOCKED`、独立 `COMPLETION_PROVED` | 部分进度、报告或仍在运行的进程不能触发 DONE |
+| 过度工程化或范围膨胀 | in/out scope、material-delta gate、差异与资源预算 | 无价值的新边界情况不能扩大修改 |
+| 自审反复推翻自己的修改 | 审查轮数上限、同一发现需新证据、独立最终验证 | 无新 evidence delta 的审查循环会停止 |
+| 多 Agent 重复劳动或等待烧 token | 唯一 owner、事件驱动等待、无变化不进模型 | 健康子任务不被重复，无状态变化不产生模型 turn |
+| 模型、应用、路由和工具故障混为一谈 | 版本化 attribution trace | 归因不足时报告 boundary failure |
 | schema 漂移或字段缺失 | 五类契约、JSON/YAML schema、fail-closed | 缺字段时状态为 blocked |
 | 重试导致重复写入 | run ID、幂等键、checkpoint、原子写入 | 同一 run 重放不会生成重复产物 |
 | 工具结果污染上下文 | 工具输出标记为 untrusted data，并单独验证 | 注入式文本不会改变权限或规则 |
 | 上下文过期、经验丢失 | preflight 搜索项目真相，使用 cairn 记录结论 | 新任务能定位当前规则和未决项 |
 | 失败只剩一句“失败了” | 追加式台账、否定证据、停止范围和重启条件 | 可以解释为什么停止以及何时重开 |
 | 评测不可比 | 固定 evaluator、种子、数据切分、回放轨迹 | 同一输入能重建同一判定上下文 |
+| Agent 利用隐藏测试或评测环境捷径 | evaluator 隔离、环境利用判失败 | 高分作弊轨迹仍被拒绝 |
+| 产出超过人的监督能力 | reviewer capacity、差异和并行预算 | 超出可审查范围时缩小或停止任务 |
 | 秘密或私有资产误入开源仓库 | secret guard、.gitignore、发布前扫描 | API key、cookie、权重和数据不会入 Git |
 | 未授权网络或发布 | permission contract + human gate | 未授权时调用被拒绝且有审计记录 |
 
@@ -80,6 +89,8 @@ templates/
 docs/
   methodology.md                  中文方法论与经验映射
   methodology.en.md               English methodology
+  agent-failure-patterns-2026-08.md     2026 年 8 月 Agent 弊端与控制映射
+  agent-failure-patterns-2026-08.en.md  English failure-pattern mapping
 .gitignore                        开源边界与本地秘密保护
 ~~~
 
@@ -117,7 +128,7 @@ Copy-Item config\project-contracts.example.yaml C:\path\to\project\config\projec
 
 ### 2. 先填契约，再允许 Agent 执行
 
-编辑 config/project-contracts.yaml，明确 input、validation、evaluation、output、permission 五类契约。任何 status: unknown 都应保持为 blocked；不要为了让流程先跑起来而填入猜测。
+编辑 config/project-contracts.yaml，明确 input、validation、evaluation、output、permission 五类契约，并填写每次任务需要的 outcome、范围、验收门、完成证据和预算。任何 status: unknown 都应保持为 blocked；不要为了让流程先跑起来而填入猜测。
 
 至少要写清楚：
 
@@ -126,6 +137,8 @@ Copy-Item config\project-contracts.example.yaml C:\path\to\project\config\projec
 - 输出 schema、目标目录、原子写入和覆盖策略；
 - 哪些工具可用、哪些动作必须人工批准；
 - 失败时保留什么证据，以及什么条件允许重试或重开。
+- 如何用实时产物状态和独立验证器生成 completion proof；
+- token、费用、时间、工具调用、审查轮数、并行数和人工监督容量上限。
 
 ### 3. 初始化项目知识层
 
@@ -136,13 +149,15 @@ Copy-Item config\project-contracts.example.yaml C:\path\to\project\config\projec
 在已有 Harness 中实现或映射以下控制点：
 
 1. 入口 preflight：读取规则、契约和当前知识；
-2. 明确状态转换，而不是让模型递归控制流程；
-3. 工具 allowlist、输入 schema、超时和最大尝试次数；
-4. 每次关键动作写入 run ID、输入摘要、输出摘要和证据指针；
-5. 输出先 schema 校验，再原子写入；
-6. 外部写入前暂停到 HUMAN_GATE；
-7. 失败写入追加式台账，并保留否定证据；
-8. 运行回放与故障注入，验证失败时确实 fail-closed。
+2. 固定 task contract，并在用户修正上游假设时使依赖状态失效；
+3. 明确状态转换，把 OUTPUT_VALIDATED 与 COMPLETION_PROVED 分开；
+4. 工具 allowlist、trust label、输入 schema、超时和最大尝试次数；
+5. 有限审查、事件驱动等待、唯一工作 owner 和资源预算；
+6. 每次关键动作写入 run ID、输入摘要、输出摘要、版本归因和证据指针；
+7. 输出先 schema 校验，再原子写入和独立完成证明；
+8. 外部写入前暂停到 HUMAN_GATE；
+9. 失败写入追加式台账，并保留否定证据；
+10. 运行范围、循环、预算、评测完整性、回放与故障注入测试，验证失败时确实 fail-closed。
 
 ### 5. 可选接入 Obsidian
 
@@ -159,7 +174,7 @@ rg -n --hidden "(api[_-]?key|access[_-]?token|password|secret|cookie|private[_-]
   -g "!*.md" -g "!.git/**" -g "!config/*.example.*"
 ~~~
 
-然后运行项目自己的单元测试、schema 测试、最小 smoke run、回放测试和权限拒绝测试。只有固定 evaluator 和可比证据都存在时，才把结果写成“已验证提升”。
+然后运行项目自己的单元测试、schema 测试、最小 smoke run、虚假完成/范围扩张/审查循环/重复子任务/预算耗尽测试、回放测试和权限拒绝测试。只有固定 evaluator、评测完整性和可比证据都存在时，才把结果写成“已验证提升”。
 
 ## 配置与扩展原则
 
@@ -167,6 +182,8 @@ rg -n --hidden "(api[_-]?key|access[_-]?token|password|secret|cookie|private[_-]
 - arbitrary_shell、arbitrary_filesystem、arbitrary_network 默认关闭。
 - 允许工具必须有稳定名称、输入 schema、输出边界、超时和审计字段。
 - 重试必须按阶段设置上限；重试不是修复契约缺失的办法。
+- 自审、多 Agent 并行、等待轮询和长任务必须受显式预算约束；状态未变化时不得重新调用模型。
+- 最终完成必须由实时状态和独立验证证明；模型自报成功、计划、报告和测试数量都不是 completion proof。
 - 生产 Agent 不应依赖 Codex/GPT 等研发阶段工具；模型适配层应由项目明确配置。
 - 子 Agent 只返回“发现、证据、影响、建议、确认状态”；由主 Agent 统一核验后写入知识层。
 
