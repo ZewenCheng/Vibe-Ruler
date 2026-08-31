@@ -86,11 +86,14 @@ templates/
   AGENTS.md                       可复制的项目规则起始模板
   PROJECT_PLAYBOOK.md             可复制的项目手册起始模板
   cairn/                          项目知识层模板
+  human-review-card.md            可复制的中英双语人工审议卡
 docs/
   methodology.md                  中文方法论与经验映射
   methodology.en.md               English methodology
   agent-failure-patterns-2026-08.md     2026 年 8 月 Agent 弊端与控制映射
   agent-failure-patterns-2026-08.en.md  English failure-pattern mapping
+  human-review-for-agent-research.md     科研与 Kaggle 人机协作及人工审议
+  human-review-for-agent-research.en.md  English human-review workflow
 .gitignore                        开源边界与本地秘密保护
 ~~~
 
@@ -190,6 +193,11 @@ rg -n --hidden "(api[_-]?key|access[_-]?token|password|secret|cookie|private[_-]
 ## 适用范围与限制
 
 它适合已有 Agent、脚本式 Harness、评测流水线和本地知识库的工程化改造。它不会自动替你实现工具沙箱、schema validator、分布式队列或 evaluator；这些仍需接入项目现有 runtime，并用真实测试证明控制项生效。
+
+## 专题指南
+
+- [Agent 辅助科研与 Kaggle 的人类介入和人工审议](docs/human-review-for-agent-research.md)：问题契约、假设台账、Kaggle 验证、四道实验审议门和十五分钟人工审议协议；
+- [人工审议卡](templates/human-review-card.md)：记录主张—证据、独立检查、verdict、边界、停止与重开条件。
 
 ## License
 

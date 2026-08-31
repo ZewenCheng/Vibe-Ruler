@@ -86,11 +86,14 @@ templates/
   AGENTS.md                       Copy-ready project rule starter
   PROJECT_PLAYBOOK.md             Copy-ready project manual starter
   cairn/                          Project knowledge-layer templates
+  human-review-card.md            Reusable bilingual human-review card
 docs/
   methodology.md                  Chinese methodology and experience mapping
   methodology.en.md               English methodology
   agent-failure-patterns-2026-08.md     Chinese August 2026 failure-pattern mapping
   agent-failure-patterns-2026-08.en.md  English failure-pattern mapping
+  human-review-for-agent-research.md     Chinese research and Kaggle review workflow
+  human-review-for-agent-research.en.md  English human-review workflow
 .gitignore                        Open-source boundary and local-secret protection
 ~~~
 
@@ -190,6 +193,11 @@ Then run the project’s unit tests, schema tests, minimal smoke run, false-comp
 ## Scope and limitations
 
 Vibe-Ruler is for engineering an existing Agent, script-based Harness, evaluation pipeline, or local knowledge base. It does not implement a tool sandbox, schema validator, distributed queue, or evaluator for you. Those controls still need to be connected to the project runtime and proven by real tests.
+
+## Focused guides
+
+- [Human Review for Agent-Assisted Research and Kaggle](docs/human-review-for-agent-research.en.md): problem contracts, hypothesis ledgers, Kaggle validation, four experiment-review gates, and a fifteen-minute human-review protocol;
+- [Human review card](templates/human-review-card.md): claim-evidence mapping, independent checks, verdicts, boundaries, and stop/reopen conditions.
 
 ## License
 
